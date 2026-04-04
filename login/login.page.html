@@ -1,31 +1,74 @@
 <!DOCTYPE html>
+<html lang="en">
 
 <head>
-    <meta charset="utf-8">
-    <title>user login</title>
-    <link rel="stylesheet" href="login.page.css">
-
-
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Voting System - Login</title>
+    <link rel="stylesheet" href="../assets/css/main.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/crypto-js/4.1.1/crypto-js.min.js"></script>
 </head>
 
 <body>
+    <div class="page-container">
+        <!-- Header -->
+        <header class="header">
+            <div class="header-content">
+                <h1>Voting System</h1>
+            </div>
+        </header>
 
+        <!-- Main Content -->
+        <main class="main-content">
+            <div class="auth-container">
+                <div class="auth-card">
+                    <h2>Login to Your Account</h2>
 
+                    <div id="errorMessage" class="alert alert-error" style="display: none;"></div>
+                    <div id="successMessage" class="alert alert-success" style="display: none;"></div>
 
-    <div class="logincontainer ">
-        <h2> user login</h2>
-        <form>
+                    <form id="loginForm" class="auth-form" onsubmit="handleLogin(event)">
+                        <div class="form-group">
+                            <label for="email">Email Address</label>
+                            <input type="email" id="email" required placeholder="Enter your email" class="form-input">
+                        </div>
 
-            <label for="email ">email</label>
-            <input type="email " class="email " id="useremail " required="email " placeholder="user@mail.com ">
-            <Br>
-            <label for="password ">password</label>
-            <input type="text " id="userpassword " placeholder="password "><br>
-            <a href="..\login\forgotpassword.html" class="link">Forgot  Password?</a><br>
-            <button class="login "><a href="..\homepage\main.html">login</a></button>
-        </form>
+                        <div class="form-group">
+                            <label for="password">Password</label>
+                            <input type="password" id="password" required placeholder="Enter your password" class="form-input">
+                        </div>
 
+                        <div id="twoFactorDiv" style="display: none;" class="form-group">
+                            <label for="twoFactorCode">2FA Code</label>
+                            <input type="text" id="twoFactorCode" placeholder="Enter 6-digit code" class="form-input">
+                        </div>
+
+                        <div class="form-group">
+                            <label class="checkbox-label">
+                                <input type="checkbox" id="rememberMe"> Remember me
+                            </label>
+                        </div>
+
+                        <button type="submit" class="btn btn-primary btn-full" id="loginBtn">Login</button>
+                    </form>
+
+                    <div class="auth-links">
+                        <p>Don't have an account? <a href="register.html">Register here</a></p>
+                        <p><a href="forgotpassword.html" class="link">Forgot Password?</a></p>
+                    </div>
+                </div>
+            </div>
+        </main>
+
+        <!-- Footer -->
+        <footer class="footer">
+            <p>&copy; 2026 Voting System. All rights reserved.</p>
+        </footer>
     </div>
+
+    <script src="../assets/js/main.js"></script>
+    <script src="../assets/js/main.js"></script>
+    <script src="../assets/js/login-page.js"></script>
 </body>
 
 </html>
