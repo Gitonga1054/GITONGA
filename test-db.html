@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Database Test</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/crypto-js/4.1.1/crypto-js.min.js"></script>
+    <script src="assets/js/main.js"></script>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 20px;
+        }
+        
+        .test-section {
+            margin: 20px 0;
+            padding: 10px;
+            border: 1px solid #ccc;
+        }
+        
+        button {
+            margin: 5px;
+            padding: 10px;
+        }
+        
+        .result {
+            margin: 10px 0;
+            padding: 10px;
+            background: #f0f0f0;
+        }
+    </style>
+</head>
+
+<body>
+    <h1>Voting System Database Test</h1>
+
+    <div class="test-section">
+        <h2>Database Initialization</h2>
+        <button onclick="testDatabaseInit()">Initialize Database</button>
+        <div id="initResult" class="result"></div>
+    </div>
+
+    <div class="test-section">
+        <h2>User Registration Test</h2>
+        <input type="email" id="testEmail" placeholder="Email" value="test@example.com">
+        <input type="password" id="testPassword" placeholder="Password" value="password123">
+        <button onclick="testUserRegistration()">Register User</button>
+        <div id="registerResult" class="result"></div>
+    </div>
+
+    <div class="test-section">
+        <h2>User Login Test</h2>
+        <button onclick="testUserLogin()">Login User</button>
+        <div id="loginResult" class="result"></div>
+    </div>
+
+    <div class="test-section">
+        <h2>View All Users</h2>
+        <button onclick="testGetAllUsers()">Get All Users</button>
+        <div id="usersResult" class="result"></div>
+    </div>
+
+    <script>
+        function testDatabaseInit() {
+            const resultDiv = document.getElementById('initResult');
+            resultDiv.textContent = 'Initializing database...';
+
+            VotingSystem.Database.init().then(() => {
+                resultDiv.textContent = 'Database initialized successfully!';
+                resultDiv.style.backgroundColor = '#d4edda';
+            }).catch(error => {
+                resultDiv.textContent = 'Database initialization failed: ' + error.message;
+                resultDiv.style.backgroundColor = '#f8d7da';
+            });
+        }
+
+        function testUserRegistration() {
+            const resultDiv = document.getElementById('registerResult');
+            const email = document.getElementById('testEmail').value;
+            const password = document.getElementById('testPassword').value;
+
+            resultDiv.textContent = 'Registering user...';
+
+            const newUser = {
+                id: VotingSystem.Utils.generateId(),
+                email: email,
+                password: CryptoJS.SHA256(password).toString(),
+                role: 'user',
+                createdAt: new Date().toISOString(),
+                isActive: true
+            };
+
+            VotingSystem.Database.addUser(newUser).then(() => {
+                resultDiv.textContent = 'User registered successfully!';
+                resultDiv.style.backgroundColor = '#d4edda';
+            }).catch(error => {
+                resultDiv.textContent = 'User registration failed: ' + error.message;
+                resultDiv.style.backgroundColor = '#f8d7da';
+            });
+        }
+
+        function testUserLogin() {
+            const resultDiv = document.getElementById('loginResult');
+            const email = document.getElementById('testEmail').value;
+            const password = document.getElementById('testPassword').value;
+
+            resultDiv.textContent = 'Logging in user...';
+
+            VotingSystem.Database.getUserByEmail(email).then(user => {
+                if (!user) {
+                    resultDiv.textContent = 'User not found';
+                    resultDiv.style.backgroundColor = '#f8d7da';
+                    return;
+                }
+
+                const hashedPassword = CryptoJS.SHA256(password).toString();
+                if (user.password !== hashedPassword) {
+                    resultDiv.textContent = 'Invalid password';
+                    resultDiv.style.backgroundColor = '#f8d7da';
+                    return;
+                }
+
+                resultDiv.textContent = 'Login successful! User: ' + JSON.stringify(user, null, 2);
+                resultDiv.style.backgroundColor = '#d4edda';
+            }).catch(error => {
+                resultDiv.textContent = 'Login failed: ' + error.message;
+                resultDiv.style.backgroundColor = '#f8d7da';
+            });
+        }
+
+        function testGetAllUsers() {
+            const resultDiv = document.getElementById('usersResult');
+            resultDiv.textContent = 'Loading users...';
+
+            VotingSystem.Database.getAllUsers().then(users => {
+                resultDiv.textContent = 'Users: ' + JSON.stringify(users, null, 2);
+                resultDiv.style.backgroundColor = '#d4edda';
+            }).catch(error => {
+                resultDiv.textContent = 'Failed to load users: ' + error.message;
+                resultDiv.style.backgroundColor = '#f8d7da';
+            });
+        }
+    </script>
+</body>
+
+</html>
