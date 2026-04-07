@@ -70,6 +70,7 @@ function loadCandidates() {
                 votes: 0
             }];
 
+
             // Add default candidates to database
             const promises = allCandidates.map(candidate => VotingSystem.Database.addCandidate(candidate));
             return Promise.all(promises).then(() => allCandidates);
@@ -317,3 +318,4 @@ function loadCandidates() {
             VotingSystem.Utils.showNotification('Failed to post comment', 'error');
         });
     }
+}

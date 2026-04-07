@@ -48,7 +48,7 @@ function handleLogin(event) {
             email: user.email,
             role: user.role || 'user',
             loginTime: new Date().toISOString(),
-            expiresAt: new Date(Date.now() + CONFIG.SESSION_TIMEOUT).toISOString(),
+            // !expiresAt: new Date(Date.now() + CONFIG.SESSION_TIMEOUT).toISOString(),
             isActive: true
         };
 

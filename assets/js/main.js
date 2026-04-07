@@ -5,9 +5,9 @@
 
 // Global configuration
 const CONFIG = {
-    SESSION_TIMEOUT: 24 * 60 * 60 * 1000, // 24 hours in milliseconds
+    SESSION_TIMEOUT: 24 * 60 * 60, // 24 hours 
     MAX_LOGIN_ATTEMPTS: 5,
-    LOCKOUT_DURATION: 15 * 60 * 1000, // 15 minutes
+    LOCKOUT_DURATION: 15 * 60, // 15 minutes
     NOTIFICATION_TIMEOUT: 5000
 };
 
