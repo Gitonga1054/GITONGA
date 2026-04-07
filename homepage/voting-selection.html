@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Select Organization & Position - Voting System</title>
+    <link rel="stylesheet" href="../assets/css/main.css">
+    <style>
+        .voting-container {
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+        
+        .search-section {
+            background: #f8f9fa;
+            padding: 1.5rem;
+            border-radius: 8px;
+            margin-bottom: 2rem;
+        }
+        
+        .search-input-group {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 1rem;
+        }
+        
+        .search-input-group input {
+            flex: 1;
+            padding: 0.75rem;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 1rem;
+        }
+        
+        .search-input-group button {
+            padding: 0.75rem 1.5rem;
+            background: #007bff;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 1rem;
+        }
+        
+        .search-input-group button:hover {
+            background: #0056b3;
+        }
+        
+        .results-section {
+            display: none;
+        }
+        
+        .results-section.active {
+            display: block;
+        }
+        
+        .no-results {
+            padding: 2rem;
+            text-align: center;
+            color: #666;
+            background: #f8f9fa;
+            border-radius: 8px;
+        }
+        
+        .organizations-list {
+            display: grid;
+            gap: 1.5rem;
+        }
+        
+        .organization-card {
+            background: white;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            padding: 1.5rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .organization-card:hover {
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+            transform: translateY(-2px);
+        }
+        
+        .organization-card h3 {
+            margin-top: 0;
+            color: #333;
+        }
+        
+        .organization-desc {
+            color: #666;
+            margin-bottom: 1rem;
+            font-size: 0.95rem;
+        }
+        
+        .position-selector {
+            display: none;
+        }
+        
+        .position-selector.active {
+            display: block;
+            margin-top: 1.5rem;
+            padding-top: 1.5rem;
+            border-top: 2px solid #007bff;
+        }
+        
+        .position-selector h4 {
+            margin-top: 0;
+            color: #333;
+        }
+        
+        .position-list {
+            display: grid;
+            gap: 1rem;
+        }
+        
+        .position-item {
+            background: #f8f9fa;
+            padding: 1rem;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border: 2px solid transparent;
+        }
+        
+        .position-item:hover {
+            background: #e7f0ff;
+            border-color: #007bff;
+        }
+        
+        .position-item h5 {
+            margin: 0 0 0.5rem 0;
+            color: #333;
+        }
+        
+        .position-item p {
+            margin: 0;
+            color: #666;
+            font-size: 0.9rem;
+        }
+        
+        .position-item.selected {
+            background: #d4edff;
+            border-color: #007bff;
+        }
+        
+        .action-buttons {
+            display: flex;
+            gap: 10px;
+            margin-top: 1.5rem;
+        }
+        
+        .action-buttons button {
+            padding: 0.75rem 1.5rem;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 1rem;
+            transition: all 0.3s ease;
+        }
+        
+        .btn-vote {
+            background: #28a745;
+            color: white;
+            flex: 1;
+        }
+        
+        .btn-vote:hover {
+            background: #218838;
+        }
+        
+        .btn-vote:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+        
+        .btn-cancel {
+            background: #6c757d;
+            color: white;
+            padding: 0.75rem 1.5rem;
+        }
+        
+        .btn-cancel:hover {
+            background: #5a6268;
+        }
+        
+        .loading {
+            text-align: center;
+            padding: 2rem;
+            color: #666;
+        }
+        
+        .spinner {
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #007bff;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 1rem;
+        }
+        
+        @keyframes spin {
+            0% {
+                transform: rotate(0deg);
+            }
+            100% {
+                transform: rotate(360deg);
+            }
+        }
+        
+        .breadcrumb {
+            margin-bottom: 1.5rem;
+            color: #666;
+            font-size: 0.9rem;
+        }
+        
+        .breadcrumb a {
+            color: #007bff;
+            text-decoration: none;
+            cursor: pointer;
+        }
+        
+        .breadcrumb a:hover {
+            text-decoration: underline;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="voting-container">
+        <div class="breadcrumb">
+            <a href="main.html">← Back to Home</a>
+        </div>
+
+        <h1>Select Organization & Position to Vote</h1>
+
+        <div class="search-section">
+            <h3>Search for Organizations</h3>
+            <div class="search-input-group">
+                <input type="text" id="organizationSearch" placeholder="Search organization by name..." autocomplete="off">
+                <button onclick="searchOrganizations()">Search</button>
+            </div>
+            <small>Leave search empty to view all organizations</small>
+        </div>
+
+        <div class="results-section" id="resultsSection">
+            <div class="loading" id="loadingIndicator" style="display: none;">
+                <div class="spinner"></div>
+                <p>Loading organizations...</p>
+            </div>
+
+            <div class="no-results" id="noResults" style="display: none;">
+                <p>No organizations found. Try a different search term.</p>
+            </div>
+
+            <div class="organizations-list" id="organizationsList"></div>
+        </div>
+    </div>
+
+    <script src="../assets/js/main.js"></script>
+    <script>
+        // Check authentication
+        document.addEventListener('DOMContentLoaded', function() {
+            if (!VotingSystem.Utils.isAuthenticated()) {
+                window.location.href = '../login/login.page.html';
+                return;
+            }
+
+            // Load all organizations on page load
+            searchOrganizations();
+        });
+
+        let selectedOrganization = null;
+        let selectedPosition = null;
+
+        function showLoading(show = true) {
+            document.getElementById('loadingIndicator').style.display = show ? 'block' : 'none';
+            document.getElementById('noResults').style.display = 'none';
+        }
+
+        function showNoResults() {
+            document.getElementById('loadingIndicator').style.display = 'none';
+            document.getElementById('noResults').style.display = 'block';
+        }
+
+        function searchOrganizations() {
+            const searchTerm = document.getElementById('organizationSearch').value.trim();
+
+            showLoading(true);
+            document.getElementById('resultsSection').classList.add('active');
+            document.getElementById('organizationsList').innerHTML = '';
+
+            // Search for organizations
+            VotingSystem.Api.request('/api/organizations', {
+                method: 'GET'
+            }).then(response => {
+                showLoading(false);
+                const organizations = response.organizations || [];
+
+                // Filter by search term if provided
+                const filtered = organizations.filter(org =>
+                    !searchTerm || org.organizationName.toLowerCase().includes(searchTerm.toLowerCase())
+                );
+
+                if (filtered.length === 0) {
+                    showNoResults();
+                    return;
+                }
+
+                // Display organizations
+                displayOrganizations(filtered);
+            }).catch(error => {
+                showLoading(false);
+                console.error('Search error:', error);
+                VotingSystem.Utils.showNotification('Failed to search organizations', 'error');
+            });
+        }
+
+        function displayOrganizations(organizations) {
+            const list = document.getElementById('organizationsList');
+
+            organizations.forEach(org => {
+                const orgCard = document.createElement('div');
+                orgCard.className = 'organization-card';
+                orgCard.innerHTML = `
+                    <h3>${org.organizationName}</h3>
+                    <p class="organization-desc">${org.description || 'No description provided'}</p>
+                    <div class="position-selector" id="positions-${org._id}"></div>
+                    <button class="btn btn-primary" onclick="loadPositions('${org._id}', '${org.organizationName.replace(/'/g, "\\'")}')">
+                        View Positions
+                    </button>
+                `;
+                list.appendChild(orgCard);
+            });
+        }
+
+        function loadPositions(organizationId, organizationName) {
+            const positionSelector = document.getElementById(`positions-${organizationId}`);
+
+            if (positionSelector.classList.contains('active')) {
+                positionSelector.classList.remove('active');
+                return;
+            }
+
+            positionSelector.innerHTML = '<div class="loading"><div class="spinner"></div><p>Loading positions...</p></div>';
+            positionSelector.classList.add('active');
+
+            // Fetch positions for this organization
+            VotingSystem.Api.request(`/api/positions?organizationId=${organizationId}`, {
+                method: 'GET'
+            }).then(response => {
+                const positions = response.positions || [];
+
+                if (positions.length === 0) {
+                    positionSelector.innerHTML = '<p class="no-results">No voting positions available for this organization yet.</p>';
+                    return;
+                }
+
+                selectedOrganization = {
+                    id: organizationId,
+                    name: organizationName
+                };
+                displayPositions(positionSelector, positions);
+            }).catch(error => {
+                console.error('Position load error:', error);
+                positionSelector.innerHTML = '<p class="no-results">Failed to load positions</p>';
+            });
+        }
+
+        function displayPositions(container, positions) {
+            const html = `
+                <h4>Available Positions:</h4>
+                <div class="position-list">
+                    ${positions.map(pos => `
+                        <div class="position-item" id="position-${pos._id}" onclick="selectPosition('${pos._id}', '${pos.positionName.replace(/'/g, "\\'")}', event)">
+                            <h5>${pos.positionName}</h5>
+                            <p>${pos.description || 'No description'}</p>
+                            <button class="btn btn-secondary" type="button" onclick="event.stopPropagation(); applyAsCandidate('${pos._id}', '${pos.positionName.replace(/'/g, "\\'")}')">Apply as Candidate</button>
+                        </div>
+                    `).join('')}
+                </div>
+                <div class="action-buttons">
+                    <button class="btn-vote" id="voteBtn" onclick="proceedToVote()" disabled>Proceed to Vote</button>
+                    <button class="btn-cancel" onclick="cancelSelection()">Cancel</button>
+                </div>
+            `;
+            container.innerHTML = html;
+        }
+
+        function selectPosition(positionId, positionName, evt) {
+            selectedPosition = { id: positionId, name: positionName };
+            
+            // Update UI to show selection
+            document.querySelectorAll('.position-item').forEach(item => {
+                item.classList.remove('selected');
+            });
+            if (evt && evt.currentTarget) {
+                evt.currentTarget.classList.add('selected');
+            } else {
+                const selectedNode = document.getElementById(`position-${positionId}`);
+                if (selectedNode) selectedNode.classList.add('selected');
+            }
+            
+            // Enable vote button
+            document.getElementById('voteBtn').disabled = false;
+        }
+
+        function applyAsCandidate(positionId, positionName) {
+            if (!selectedOrganization) {
+                VotingSystem.Utils.showNotification('Select an organization before applying', 'warning');
+                return;
+            }
+
+            const params = new URLSearchParams({
+                positionId,
+                positionName,
+                organizationId: selectedOrganization.id,
+                organizationName: selectedOrganization.name
+            });
+
+            window.location.href = `../pages/apply.html?${params}`;
+        }
+
+        function proceedToVote() {
+            if (!selectedOrganization || !selectedPosition) {
+                VotingSystem.Utils.showNotification('Please select a position to vote on', 'warning');
+                return;
+            }
+
+            // Redirect to voting page with position details
+            const params = new URLSearchParams({
+                organizationId: selectedOrganization.id,
+                organizationName: selectedOrganization.name,
+                positionId: selectedPosition.id,
+                positionName: selectedPosition.name
+            });
+
+            window.location.href = `../pages/voting.html?${params}`;
+        }
+
+        function cancelSelection() {
+            selectedOrganization = null;
+            selectedPosition = null;
+            document.querySelectorAll('.position-selector').forEach(sel => {
+                sel.classList.remove('active');
+                sel.innerHTML = '';
+            });
+        }
+
+        // Allow Enter key to search
+        document.getElementById('organizationSearch').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                searchOrganizations();
+            }
+        });
+    </script>
+</body>
+
+</html>

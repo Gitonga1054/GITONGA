@@ -1,149 +1,223 @@
 // Profile Page JavaScript - Voting System User Profile
 document.addEventListener("DOMContentLoaded", function() {
-    // Check authentication
     if (!VotingSystem.Utils.isAuthenticated()) {
         window.location.href = '../login/login.page.html';
         return;
     }
 
     const session = VotingSystem.Utils.getCurrentUser();
+    document.getElementById('currentUser').textContent = `Welcome, ${session.email}`;
 
-    // Load user profile
-    loadUserProfile(session);
-    loadUserVotes(session);
-    loadUserActivity(session);
+    if (session.role === 'admin') {
+        document.getElementById('adminLink').style.display = 'block';
+        document.getElementById('adminLinkMobile').style.display = 'block';
+    }
+
+    loadUserProfile();
+    loadUserVotes();
+    loadUserActivity();
 });
 
 // Load user profile information
-function loadUserProfile(session) {
-    const users = JSON.parse(localStorage.getItem('users')) || [];
-    const user = users.find(u => u.id === session.userId);
-
-    if (user) {
-        document.getElementById('userEmail').textContent = user.email;
-        document.getElementById('userRole').textContent = user.role || 'user';
-        document.getElementById('memberSince').textContent = VotingSystem.Utils.formatDate(user.createdAt);
-        document.getElementById('accountStatus').textContent = user.isActive ? 'Active' : 'Inactive';
-    }
+function loadUserProfile() {
+    VotingSystem.Api.getMe()
+        .then(response => {
+            const user = response.user;
+            document.getElementById('userInitial').textContent = user.fullname.charAt(0).toUpperCase();
+            document.getElementById('userName').textContent = user.fullname;
+            document.getElementById('userEmail').textContent = user.email;
+            document.getElementById('userRole').textContent = user.role || 'user';
+            document.getElementById('registrationDate').textContent = VotingSystem.Utils.formatDate(user.createdAt);
+            document.getElementById('accountStatus').textContent = user.isActive ? 'Active' : 'Inactive';
+        })
+        .catch(error => {
+            console.error('Error loading profile:', error);
+            VotingSystem.Utils.showNotification('Failed to load profile', 'error');
+        });
 }
 
-// Load user's votes
-function loadUserVotes(session) {
-    const votes = JSON.parse(localStorage.getItem('votes')) || {};
-    const candidates = JSON.parse(localStorage.getItem('candidates')) || [];
+// Load user's votes from backend
+function loadUserVotes() {
+    const voteHistoryDiv = document.getElementById('voteHistory');
+    voteHistoryDiv.innerHTML = '<p>Loading votes...</p>';
 
-    const userVote = votes[session.userId];
-    const votesDiv = document.getElementById('userVotes');
+    VotingSystem.Api.request('/api/votes?mine=true', { method: 'GET' })
+        .then(response => {
+            const votes = response.votes || [];
 
-    if (userVote) {
-        const candidate = candidates.find(c => c.id == userVote);
-        if (candidate) {
-            votesDiv.innerHTML = `
-                <div class="vote-record">
-                    <h4>You voted for:</h4>
-                    <div class="candidate-voted">
-                        <strong>${candidate.name}</strong>
-                        <p>${candidate.category}</p>
-                        <small>Voted on: ${VotingSystem.Utils.formatDate(new Date().toISOString())}</small>
-                    </div>
-                </div>
-            `;
-        } else {
-            votesDiv.innerHTML = '<p class="text-muted">Vote record found but candidate information unavailable.</p>';
-        }
-    } else {
-        votesDiv.innerHTML = '<p class="text-muted">You have not voted yet.</p>';
-    }
+            if (votes.length === 0) {
+                voteHistoryDiv.innerHTML = '<p class="text-muted">You have not voted yet.</p>';
+                return;
+            }
+
+            voteHistoryDiv.innerHTML = '';
+            votes.forEach(vote => {
+                const voteItem = document.createElement('div');
+                voteItem.className = 'vote-record';
+                voteItem.innerHTML = `
+                    <strong>Candidate ID:</strong> ${vote.candidateId}<br>
+                    <strong>Voted On:</strong> ${VotingSystem.Utils.formatDate(vote.timestamp)}<br>
+                `;
+                voteHistoryDiv.appendChild(voteItem);
+            });
+        })
+        .catch(error => {
+            console.error('Failed to load votes:', error);
+            voteHistoryDiv.innerHTML = '<p class="text-danger">Unable to load vote history.</p>';
+        });
 }
 
-// Load user activity
-function loadUserActivity(session) {
-    const auditLog = JSON.parse(localStorage.getItem('auditLog')) || [];
-    const userActivity = auditLog.filter(entry => entry.userId === session.userId).slice(-10); // Last 10 activities
+// Load user activity from backend
+function loadUserActivity() {
+    const activityLogDiv = document.getElementById('activityLog');
+    activityLogDiv.innerHTML = '<p>Loading activity...</p>';
 
-    const activityDiv = document.getElementById('userActivity');
+    VotingSystem.Api.request('/api/audit/me', { method: 'GET' })
+        .then(response => {
+            const auditLog = response.auditLog || [];
 
-    if (userActivity.length === 0) {
-        activityDiv.innerHTML = '<p class="text-muted">No recent activity.</p>';
-        return;
-    }
+            if (auditLog.length === 0) {
+                activityLogDiv.innerHTML = '<p class="text-muted">No recent activity.</p>';
+                return;
+            }
 
-    activityDiv.innerHTML = '';
-    userActivity.reverse().forEach(activity => {
-        const activityItem = document.createElement('div');
-        activityItem.className = 'activity-item';
-        activityItem.innerHTML = `
-            <div class="activity-type">${activity.action}</div>
-            <div class="activity-time">${VotingSystem.Utils.formatDate(activity.timestamp)}</div>
-        `;
-        activityDiv.appendChild(activityItem);
-    });
+            activityLogDiv.innerHTML = '';
+            auditLog.forEach(activity => {
+                const activityItem = document.createElement('div');
+                activityItem.className = 'activity-item';
+                activityItem.innerHTML = `
+                    <div class="activity-type"><strong>${activity.action}</strong></div>
+                    <div class="activity-time">${VotingSystem.Utils.formatDate(activity.timestamp)}</div>
+                    <div class="activity-details">${activity.details ? JSON.stringify(activity.details) : ''}</div>
+                `;
+                activityLogDiv.appendChild(activityItem);
+            });
+        })
+        .catch(error => {
+            console.error('Failed to load activity:', error);
+            activityLogDiv.innerHTML = '<p class="text-danger">Unable to load activity log.</p>';
+        });
 }
 
-// Handle password change
-function handlePasswordChange(event) {
-    event.preventDefault();
+// Handle password change via backend
+function changePassword() {
+    const currentPassword = prompt('Enter your current password:');
+    if (!currentPassword) return;
 
-    const currentPassword = document.getElementById('currentPassword').value;
-    const newPassword = document.getElementById('newPassword').value;
-    const confirmPassword = document.getElementById('confirmNewPassword').value;
-
-    if (!currentPassword || !newPassword || !confirmPassword) {
-        VotingSystem.Utils.showNotification('Please fill in all password fields', 'warning');
-        return;
-    }
+    const newPassword = prompt('Enter your new password (minimum 8 characters):');
+    if (!newPassword) return;
 
     if (newPassword.length < 8) {
-        VotingSystem.Utils.showNotification('New password must be at least 8 characters long', 'warning');
+        VotingSystem.Utils.showNotification('Password must be at least 8 characters long', 'warning');
         return;
     }
 
-    if (newPassword !== confirmPassword) {
-        VotingSystem.Utils.showNotification('New passwords do not match', 'warning');
+    const confirmPassword = prompt('Confirm your new password:');
+    if (confirmPassword !== newPassword) {
+        VotingSystem.Utils.showNotification('Passwords do not match', 'warning');
         return;
     }
 
-    const session = VotingSystem.Utils.getCurrentUser();
-    const users = JSON.parse(localStorage.getItem('users')) || [];
-    const userIndex = users.findIndex(u => u.id === session.userId);
-
-    if (userIndex === -1) {
-        VotingSystem.Utils.showNotification('User not found', 'error');
-        return;
-    }
-
-    // Verify current password
-    const hashedCurrentPassword = CryptoJS.SHA256(currentPassword).toString();
-    if (hashedCurrentPassword !== users[userIndex].password) {
-        VotingSystem.Utils.showNotification('Current password is incorrect', 'error');
-        return;
-    }
-
-    // Update password
-    users[userIndex].password = CryptoJS.SHA256(newPassword).toString();
-    localStorage.setItem('users', JSON.stringify(users));
-
-    // Clear form
-    document.getElementById('passwordForm').reset();
-
-    // Log audit event
-    VotingSystem.Utils.logAuditEvent('PASSWORD_CHANGE', session.userId, session.email);
-
-    VotingSystem.Utils.showNotification('Password changed successfully!', 'success');
+    VotingSystem.Api.request('/api/auth/change-password', {
+            method: 'PUT',
+            body: { currentPassword, newPassword }
+        })
+        .then(() => {
+            VotingSystem.Utils.showNotification('Password changed successfully!', 'success');
+        })
+        .catch(error => {
+            console.error('Password change error:', error);
+            VotingSystem.Utils.showNotification(error.message || 'Failed to change password', 'error');
+        });
 }
 
-// Handle logout
-function handleLogout() {
-    if (confirm('Are you sure you want to logout?')) {
-        const session = VotingSystem.Utils.getCurrentUser();
-        VotingSystem.Utils.logAuditEvent('LOGOUT', session.userId, session.email);
+// Handle profile picture upload
+function uploadProfilePicture() {
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = 'image/*';
+    input.onchange = function(e) {
+        const file = e.target.files[0];
+        if (!file) return;
 
-        localStorage.removeItem('session');
-        window.location.href = '../login/login.page.html';
+        // Limit file size to 5MB
+        if (file.size > 5 * 1024 * 1024) {
+            VotingSystem.Utils.showNotification('File size must be less than 5MB', 'warning');
+            return;
+        }
+
+        const reader = new FileReader();
+        reader.onload = function(event) {
+            const base64Data = event.target.result;
+
+            // Update avatar immediately
+            const avatarCircle = document.querySelector('.avatar-circle');
+            if (avatarCircle) {
+                const img = document.createElement('img');
+                img.src = base64Data;
+                img.style.width = '100%';
+                img.style.height = '100%';
+                img.style.borderRadius = '50%';
+                img.style.objectFit = 'cover';
+                avatarCircle.innerHTML = '';
+                avatarCircle.appendChild(img);
+            }
+
+            // Store in localStorage for now (until backend supports file uploads)
+            localStorage.setItem('userProfilePicture', base64Data);
+            VotingSystem.Utils.showNotification('Profile picture updated!', 'success');
+        };
+        reader.readAsDataURL(file);
+    };
+    input.click();
+}
+
+// Load stored profile picture
+function loadProfilePicture() {
+    const profilePicture = localStorage.getItem('userProfilePicture');
+    if (profilePicture) {
+        const avatarCircle = document.querySelector('.avatar-circle');
+        if (avatarCircle) {
+            const img = document.createElement('img');
+            img.src = profilePicture;
+            img.style.width = '100%';
+            img.style.height = '100%';
+            img.style.borderRadius = '50%';
+            img.style.objectFit = 'cover';
+            avatarCircle.innerHTML = '';
+            avatarCircle.appendChild(img);
+        }
     }
 }
 
-// Go back to main page
-function goBack() {
-    window.location.href = '../homepage/main.html';
+// Delete account via backend
+function deleteAccount() {
+    if (!confirm('Are you sure you want to delete your account? This cannot be undone.')) {
+        return;
+    }
+
+    if (!confirm('This action is permanent. All your data including votes will be deleted. Continue?')) {
+        return;
+    }
+
+    VotingSystem.Api.request('/api/auth/delete-account', { method: 'DELETE' })
+        .then(() => {
+            VotingSystem.Utils.showNotification('Account deleted successfully', 'success');
+            localStorage.removeItem('session');
+            setTimeout(() => {
+                window.location.href = '../login/login.page.html';
+            }, 2000);
+        })
+        .catch(error => {
+            console.error('Account deletion error:', error);
+            VotingSystem.Utils.showNotification(error.message || 'Failed to delete account', 'error');
+        });
+}
+
+// Toggle sidebar
+function toggleSidebar() {
+    const sidebar = document.getElementById('sidebar');
+    if (sidebar) {
+        sidebar.classList.toggle('active');
+    }
 }

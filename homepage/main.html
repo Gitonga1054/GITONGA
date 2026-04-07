@@ -53,54 +53,22 @@
             <!-- Welcome Section -->
             <div class="card">
                 <h2>Welcome to the Voting System</h2>
-                <p>Cast your vote for your favorite candidate and participate in the democratic process!</p>
+                <p>Browse organizations, choose open positions, and vote for approved candidate applications.</p>
             </div>
 
-            <!-- Search and Filter -->
-            <div class="search-filter">
-                <input type="text" id="searchInput" placeholder="Search candidates..." onkeyup="filterCandidates()">
-                <select id="filterCategory" onchange="filterCandidates()">
-                    <option value="">All Categories</option>
-                    <option value="education">School of Education</option>
-                    <option value="healthcare">School of health sciences</option>
-                    <option value="economy">School of Business and Economics</option>
-                    <option value="environment">School of agriculture</option>
-                    <option value="technology">School of computing and informatics</option>
-                    <option value="security">School of Nursing</option>
-                 <option value="security">School of Pure and Applied Sciences</option>
-                </select>
+            <!-- Voter vs Organization Actions -->
+            <div class="actions-section" id="actionsSection" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1.5rem; margin-bottom: 2rem;">
+                <!-- Actions will be loaded based on user type -->
             </div>
 
-            <!-- Candidates Grid -->
-            <div id="candidates" class="candidate-grid">
-                <!-- Candidates will be loaded here -->
-            </div>
-
-            <!-- Suggest Candidate Section -->
             <div class="card">
-                <h3>Suggest a Candidate</h3>
-                <p>Have someone in mind for the election? Submit their name and details for admin review.</p>
-                <form class="candidate-suggestion-form" onsubmit="suggestCandidate(event)">
-                    <div class="form-group">
-                        <input type="text" id="suggestedName" placeholder="Candidate Name" required>
-                    </div>
-                    <div class="form-group">
-                        <select id="suggestedCategory" required>
-                            <option value="">Select Category</option>
-                            <option value="education">School of Education</option>
-                            <option value="healthcare"> School ofHealth Sciences</option>
-                            <option value="economy">School of Business and Economics</option>
-                            <option value="environment">School of Agriculture</option>
-                            <option value="technology">School of computing and informatics</option>
-                            <option value="security">School of nursing</option>
-                            <option value="security" >School of Pure and Applied Sciences</option>
-                        </select>
-                    </div>
-                    <div class="form-group">
-                        <textarea id="suggestedDescription" placeholder="Brief description of the candidate's background and platform..." required></textarea>
-                    </div>
-                    <button type="submit" class="btn">Submit Suggestion</button>
-                </form>
+                <h3>How the new voting workflow works</h3>
+                <p>Voting is now organized by institutions. Search for a participating organization, choose an open position, and cast your vote for an approved candidate application.</p>
+                <p>If you are an organization, create positions here and approve candidate applications from registered voters.</p>
+                <div style="display: grid; gap: 1rem; margin-top: 1rem;">
+                    <a class="btn" href="voting-selection.html">Browse Organizations →</a>
+                    <a class="btn btn-secondary" href="org-dashboard.html">Organization Dashboard →</a>
+                </div>
             </div>
 
             <!-- Statistics -->
@@ -127,7 +95,6 @@
         </footer>
     </div>
 
-    <script src="../assets/js/main.js"></script>
     <script src="../assets/js/main.js"></script>
     <script src="../assets/js/main-page.js"></script>
 </body>

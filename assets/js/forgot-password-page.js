@@ -6,15 +6,26 @@ document.addEventListener("DOMContentLoaded", function() {
         return;
     }
 
-    // Focus on email input
-    document.getElementById('email').focus();
+    const emailInput = document.getElementById('resetEmail');
+    if (emailInput) {
+        emailInput.focus();
+    }
+
+    const emailForm = document.getElementById('emailForm');
+    const codeForm = document.getElementById('codeForm');
+    if (emailForm) {
+        emailForm.addEventListener('submit', handleForgotPassword);
+    }
+    if (codeForm) {
+        codeForm.addEventListener('submit', handleResetPassword);
+    }
 });
 
 // Handle forgot password form submission
 function handleForgotPassword(event) {
     event.preventDefault();
 
-    const email = document.getElementById('email').value.trim();
+    const email = document.getElementById('resetEmail').value.trim();
 
     if (!email) {
         VotingSystem.Utils.showNotification('Please enter your email address', 'warning');
@@ -26,55 +37,28 @@ function handleForgotPassword(event) {
         return;
     }
 
-    // Get users from localStorage
-    const users = JSON.parse(localStorage.getItem('users')) || [];
-
-    // Check if user exists
-    const user = users.find(u => u.email === email);
-    if (!user) {
-        VotingSystem.Utils.showNotification('No account found with this email address', 'error');
-        return;
-    }
-
-    // In a real application, this would send a reset email
-    // For demo purposes, we'll simulate the reset process
-
-    // Generate a reset token (simulated)
-    const resetToken = VotingSystem.Utils.generateId();
-    const resetExpiry = new Date(Date.now() + 3600000); // 1 hour from now
-
-    // Store reset token (in real app, this would be in a database)
-    const resetRequests = JSON.parse(localStorage.getItem('passwordResetRequests')) || [];
-    resetRequests.push({
-        email: email,
-        token: resetToken,
-        expiry: resetExpiry.toISOString(),
-        used: false
-    });
-    localStorage.setItem('passwordResetRequests', JSON.stringify(resetRequests));
-
-    // Log audit event
-    VotingSystem.Utils.logAuditEvent('PASSWORD_RESET_REQUEST', user.id, user.email);
-
-    // Show success message with simulated reset link
-    VotingSystem.Utils.showNotification(
-        'Password reset link sent! (Simulated) - In a real app, check your email.',
-        'success'
-    );
-
-    // For demo purposes, show the reset token
-    setTimeout(() => {
-        alert(`Demo: Your reset token is: ${resetToken}\n\nIn a real application, this would be sent via email.`);
-    }, 2000);
+    VotingSystem.Api.forgotPassword(email)
+        .then(response => {
+            VotingSystem.Utils.showNotification('Password reset link sent! Check your email.', 'success');
+            if (response.resetToken) {
+                alert(`Demo reset token: ${response.resetToken}`);
+            }
+            document.getElementById('emailStep').style.display = 'none';
+            document.getElementById('codeStep').style.display = 'block';
+        })
+        .catch(error => {
+            console.error('Forgot password error:', error);
+            VotingSystem.Utils.showNotification(error.message || 'Failed to send password reset token.', 'error');
+        });
 }
 
 // Handle reset password form submission
 function handleResetPassword(event) {
     event.preventDefault();
 
-    const token = document.getElementById('resetToken').value.trim();
+    const token = document.getElementById('resetCode').value.trim();
     const newPassword = document.getElementById('newPassword').value;
-    const confirmPassword = document.getElementById('confirmPassword').value;
+    const confirmPassword = document.getElementById('confirmNewPassword').value;
 
     if (!token || !newPassword || !confirmPassword) {
         VotingSystem.Utils.showNotification('Please fill in all fields', 'warning');
@@ -91,47 +75,17 @@ function handleResetPassword(event) {
         return;
     }
 
-    // Find reset request
-    const resetRequests = JSON.parse(localStorage.getItem('passwordResetRequests')) || [];
-    const resetRequest = resetRequests.find(r => r.token === token && !r.used);
-
-    if (!resetRequest) {
-        VotingSystem.Utils.showNotification('Invalid or expired reset token', 'error');
-        return;
-    }
-
-    // Check if token is expired
-    if (new Date() > new Date(resetRequest.expiry)) {
-        VotingSystem.Utils.showNotification('Reset token has expired', 'error');
-        return;
-    }
-
-    // Find user and update password
-    const users = JSON.parse(localStorage.getItem('users')) || [];
-    const userIndex = users.findIndex(u => u.email === resetRequest.email);
-
-    if (userIndex === -1) {
-        VotingSystem.Utils.showNotification('User not found', 'error');
-        return;
-    }
-
-    // Update password
-    users[userIndex].password = CryptoJS.SHA256(newPassword).toString();
-    localStorage.setItem('users', JSON.stringify(users));
-
-    // Mark reset request as used
-    resetRequest.used = true;
-    localStorage.setItem('passwordResetRequests', JSON.stringify(resetRequests));
-
-    // Log audit event
-    VotingSystem.Utils.logAuditEvent('PASSWORD_RESET', users[userIndex].id, users[userIndex].email);
-
-    VotingSystem.Utils.showNotification('Password reset successfully! Please login with your new password.', 'success');
-
-    // Redirect to login
-    setTimeout(() => {
-        window.location.href = '../login/login.page.html';
-    }, 2000);
+    VotingSystem.Api.resetPassword(token, newPassword)
+        .then(() => {
+            VotingSystem.Utils.showNotification('Password reset successfully! Please login with your new password.', 'success');
+            setTimeout(() => {
+                window.location.href = '../login/login.page.html';
+            }, 2000);
+        })
+        .catch(error => {
+            console.error('Reset password error:', error);
+            VotingSystem.Utils.showNotification(error.message || 'Failed to reset password.', 'error');
+        });
 }
 
 // Toggle password visibility

@@ -29,13 +29,32 @@
 
                     <form id="registerForm" class="auth-form" onsubmit="handleRegister(event)">
                         <div class="form-group">
-                            <label for="fullname">Full Name</label>
-                            <input type="text" id="fullname" required placeholder="Enter your full name" class="form-input">
+                            <label>Account Type</label>
+                            <div class="radio-group">
+                                <label class="radio-label">
+                                    <input type="radio" name="userType" value="voter" checked onchange="updateFormFields()">
+                                    Voter
+                                </label>
+                                <label class="radio-label">
+                                    <input type="radio" name="userType" value="organization" onchange="updateFormFields()">
+                                    Organization
+                                </label>
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="fullname">Full Name / Organization Name</label>
+                            <input type="text" id="fullname" required placeholder="Enter your full name or organization name" class="form-input">
                         </div>
 
                         <div class="form-group">
                             <label for="email">Email Address</label>
                             <input type="email" id="email" required placeholder="Enter your email" class="form-input">
+                        </div>
+
+                        <div class="form-group" id="descriptionGroup" style="display: none;">
+                            <label for="description">Organization Description</label>
+                            <textarea id="description" placeholder="Tell us about your organization" class="form-input" rows="3"></textarea>
                         </div>
 
                         <div class="form-group">
@@ -49,10 +68,16 @@
                             <input type="password" id="confirmPassword" required placeholder="Confirm your password" class="form-input">
                         </div>
 
+                        <div class="form-group" id="positionsGroup" style="display: none;">
+                            <label>Positions to Advertise</label>
+                            <div id="positionsList"></div>
+                            <button type="button" class="btn btn-secondary" onclick="addPositionField()" style="margin-top: 10px;">+ Add Position</button>
+                        </div>
+
                         <div class="form-group">
-                            <label for="userrole">Account Type</label>
+                            <label for="userrole">Account Role</label>
                             <select id="userrole" class="form-input">
-                                <option value="user">Voter</option>
+                                <option value="user">Regular User</option>
                                 <option value="admin">Administrator</option>
                             </select>
                         </div>

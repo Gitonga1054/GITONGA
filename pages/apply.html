@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Apply as Candidate - Voting System</title>
+    <link rel="stylesheet" href="../assets/css/main.css">
+    <style>
+        .apply-container {
+            max-width: 700px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+        
+        .breadcrumb {
+            margin-bottom: 1.5rem;
+            color: #666;
+            font-size: 0.9rem;
+        }
+        
+        .breadcrumb a {
+            color: #007bff;
+            text-decoration: none;
+            cursor: pointer;
+        }
+        
+        .breadcrumb a:hover {
+            text-decoration: underline;
+        }
+        
+        .apply-card {
+            background: white;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            padding: 2rem;
+            box-shadow: 0 3px 12px rgba(0, 0, 0, 0.05);
+        }
+        
+        .apply-card h1 {
+            margin-top: 0;
+            margin-bottom: 1rem;
+        }
+        
+        .form-group {
+            margin-bottom: 1.5rem;
+        }
+        
+        .form-group label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-weight: 600;
+            color: #333;
+        }
+        
+        .form-group textarea {
+            width: 100%;
+            min-height: 140px;
+            padding: 0.85rem;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            font-size: 1rem;
+            resize: vertical;
+            box-sizing: border-box;
+        }
+        
+        .form-actions {
+            display: flex;
+            gap: 1rem;
+            flex-wrap: wrap;
+        }
+        
+        .btn-submit,
+        .btn-secondary {
+            padding: 0.85rem 1.25rem;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 1rem;
+        }
+        
+        .btn-submit {
+            background: #007bff;
+            color: white;
+        }
+        
+        .btn-submit:hover {
+            background: #0056b3;
+        }
+        
+        .btn-secondary {
+            background: #6c757d;
+            color: white;
+        }
+        
+        .btn-secondary:hover {
+            background: #5a6268;
+        }
+        
+        .status-card {
+            background: #f8f9fa;
+            border-radius: 6px;
+            padding: 1rem;
+            margin-bottom: 1.5rem;
+            color: #333;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="apply-container">
+        <div class="breadcrumb">
+            <a href="voting-selection.html">← Back to Organization Selection</a>
+        </div>
+
+        <div class="apply-card">
+            <h1>Apply as a Candidate</h1>
+            <p id="positionInfo">Loading position details...</p>
+            <div class="status-card" id="statusMessage" style="display:none;"></div>
+
+            <form id="applicationForm" onsubmit="submitApplication(event)">
+                <div class="form-group">
+                    <label for="statement">Why are you the right candidate for this position?</label>
+                    <textarea id="statement" required placeholder="Write a short application statement..."></textarea>
+                </div>
+
+                <div class="form-actions">
+                    <button type="submit" class="btn-submit" id="submitBtn">Submit Application</button>
+                    <button type="button" class="btn-secondary" onclick="goBack()">Cancel</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script src="../assets/js/main.js"></script>
+    <script>
+        let positionId = null;
+        let organizationName = null;
+        let positionName = null;
+
+        document.addEventListener('DOMContentLoaded', function() {
+            if (!VotingSystem.Utils.isAuthenticated()) {
+                window.location.href = '../login/login.page.html';
+                return;
+            }
+
+            const params = new URLSearchParams(window.location.search);
+            positionId = params.get('positionId');
+            positionName = params.get('positionName');
+            organizationName = params.get('organizationName');
+
+            if (!positionId || !positionName || !organizationName) {
+                VotingSystem.Utils.showNotification('Missing application details', 'error');
+                document.getElementById('applicationForm').style.display = 'none';
+                document.getElementById('positionInfo').textContent = 'Unable to load application context. Please try again from the organization selection page.';
+                return;
+            }
+
+            document.getElementById('positionInfo').textContent = `Applying for "${positionName}" at ${organizationName}.`;
+        });
+
+        function submitApplication(event) {
+            event.preventDefault();
+
+            const statement = document.getElementById('statement').value.trim();
+            if (!statement) {
+                VotingSystem.Utils.showNotification('Please provide your application statement', 'warning');
+                return;
+            }
+
+            const submitBtn = document.getElementById('submitBtn');
+            submitBtn.disabled = true;
+            submitBtn.textContent = 'Submitting...';
+
+            VotingSystem.Api.createApplication(positionId, statement)
+                .then(() => {
+                    document.getElementById('statusMessage').style.display = 'block';
+                    document.getElementById('statusMessage').textContent = 'Application submitted successfully. The organization will review your application and approve or reject it shortly.';
+                    document.getElementById('applicationForm').reset();
+                    submitBtn.textContent = 'Submitted';
+                })
+                .catch(error => {
+                    console.error('Application submission error:', error);
+                    VotingSystem.Utils.showNotification(error.message || 'Failed to submit your application', 'error');
+                    submitBtn.disabled = false;
+                    submitBtn.textContent = 'Submit Application';
+                });
+        }
+
+        function goBack() {
+            window.location.href = 'voting-selection.html';
+        }
+    </script>
+</body>
+
+</html>

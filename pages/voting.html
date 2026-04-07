@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vote - Voting System</title>
+    <link rel="stylesheet" href="../assets/css/main.css">
+    <style>
+        .voting-container {
+            max-width: 600px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+        
+        .breadcrumb {
+            margin-bottom: 1.5rem;
+            color: #666;
+            font-size: 0.9rem;
+        }
+        
+        .breadcrumb a {
+            color: #007bff;
+            text-decoration: none;
+            cursor: pointer;
+        }
+        
+        .breadcrumb a:hover {
+            text-decoration: underline;
+        }
+        
+        .position-header {
+            background: linear-gradient(135deg, #007bff 0%, #0056b3 100%);
+            color: white;
+            padding: 1.5rem;
+            border-radius: 8px;
+            margin-bottom: 2rem;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        }
+        
+        .position-header h1 {
+            margin-top: 0;
+            font-size: 2rem;
+        }
+        
+        .position-details {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+            margin-top: 1rem;
+        }
+        
+        .position-detail {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 0.75rem;
+            border-radius: 4px;
+        }
+        
+        .position-detail-label {
+            font-size: 0.85rem;
+            opacity: 0.9;
+            margin-bottom: 0.25rem;
+        }
+        
+        .position-detail-value {
+            font-size: 1rem;
+            font-weight: 500;
+        }
+        
+        .voting-form {
+            background: white;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            padding: 1.5rem;
+        }
+        
+        .form-group {
+            margin-bottom: 1.5rem;
+        }
+        
+        .form-group label {
+            display: block;
+            margin-bottom: 0.5rem;
+            color: #333;
+            font-weight: 500;
+        }
+        
+        .form-group input {
+            width: 100%;
+            padding: 0.75rem;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 1rem;
+            box-sizing: border-box;
+        }
+        
+        .form-group input:focus {
+            outline: none;
+            border-color: #007bff;
+            box-shadow: 0 0 0 3px rgba(0, 123, 255, 0.25);
+        }
+        
+        .form-group textarea {
+            width: 100%;
+            padding: 0.75rem;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 1rem;
+            min-height: 100px;
+            font-family: Arial, sans-serif;
+            box-sizing: border-box;
+        }
+        
+        .form-group textarea:focus {
+            outline: none;
+            border-color: #007bff;
+            box-shadow: 0 0 0 3px rgba(0, 123, 255, 0.25);
+        }
+        
+        .form-group small {
+            display: block;
+            margin-top: 0.5rem;
+            color: #666;
+        }
+        
+        .form-actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 2rem;
+        }
+        
+        .btn-submit {
+            flex: 1;
+            padding: 0.75rem;
+            background: #28a745;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .btn-submit:hover {
+            background: #218838;
+        }
+        
+        .btn-submit:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+        
+        .btn-cancel {
+            flex: 1;
+            padding: 0.75rem;
+            background: #6c757d;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .btn-cancel:hover {
+            background: #5a6268;
+        }
+        
+        .vote-confirmation {
+            padding: 1rem;
+            background: #d4edff;
+            border-left: 4px solid #007bff;
+            border-radius: 4px;
+            margin-bottom: 1.5rem;
+            color: #333;
+        }
+        
+        .vote-confirmation strong {
+            display: block;
+            margin-bottom: 0.5rem;
+        }
+        
+        .loading {
+            text-align: center;
+            padding: 2rem;
+            color: #666;
+        }
+        
+        .spinner {
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #007bff;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 1rem;
+        }
+        
+        @keyframes spin {
+            0% {
+                transform: rotate(0deg);
+            }
+            100% {
+                transform: rotate(360deg);
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="voting-container">
+        <div class="breadcrumb">
+            <a href="voting-selection.html">← Back to Organization Selection</a>
+        </div>
+
+        <div class="position-header">
+            <h1 id="positionName">Position Name</h1>
+            <div class="position-details">
+                <div class="position-detail">
+                    <div class="position-detail-label">Organization</div>
+                    <div class="position-detail-value" id="organizationName">Organization</div>
+                </div>
+                <div class="position-detail">
+                    <div class="position-detail-label">Voter</div>
+                    <div class="position-detail-value" id="voterName">You</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="voting-form">
+            <div class="vote-confirmation" id="confirmationMessage" style="display: none;">
+                <strong>Cast your vote for:</strong>
+                <span id="confirmationCandidateName"></span>
+            </div>
+
+            <form onsubmit="submitVote(event)">
+                <div class="form-group">
+                    <label>Qualified Candidates *</label>
+                    <div id="candidateOptions" class="candidate-options" style="padding: 0.75rem; border: 1px solid #ddd; border-radius: 4px; min-height: 120px; background: #f8f9fa;"></div>
+                    <small>Select one approved candidate application for this position.</small>
+                </div>
+
+                <div class="form-group">
+                    <label for="comments">Comments (Optional)</label>
+                    <textarea id="comments" placeholder="Add any comments about your vote (optional)"></textarea>
+                </div>
+
+                <div class="form-group">
+                    <label for="confirmVote">
+                        <input type="checkbox" id="confirmVote" required style="margin-right: 0.5rem; width: auto;">
+                        I confirm that this is my genuine vote
+                    </label>
+                </div>
+
+                <div class="form-actions">
+                    <button type="submit" class="btn-submit" id="submitBtn">Cast Vote</button>
+                    <button type="button" class="btn-cancel" onclick="goBack()">Cancel</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script src="../assets/js/main.js"></script>
+    <script>
+        let currentPosition = null;
+        let currentOrganization = null;
+        let approvedCandidates = [];
+        let selectedApplicationId = null;
+
+        document.addEventListener('DOMContentLoaded', function() {
+            // Check authentication
+            if (!VotingSystem.Utils.isAuthenticated()) {
+                window.location.href = '../login/login.page.html';
+                return;
+            }
+
+            // Get URL parameters
+            const params = new URLSearchParams(window.location.search);
+            const organizationId = params.get('organizationId');
+            const organizationName = params.get('organizationName');
+            const positionId = params.get('positionId');
+            const positionName = params.get('positionName');
+
+            if (!organizationId || !positionId) {
+                VotingSystem.Utils.showNotification('Invalid voting parameters', 'error');
+                setTimeout(() => {
+                    window.location.href = 'voting-selection.html';
+                }, 2000);
+                return;
+            }
+
+            currentOrganization = {
+                id: organizationId,
+                name: organizationName
+            };
+            currentPosition = {
+                id: positionId,
+                name: positionName
+            };
+
+            // Update page content
+            document.getElementById('positionName').textContent = positionName;
+            document.getElementById('organizationName').textContent = organizationName;
+
+            // Get current user info
+            const user = VotingSystem.Utils.getCurrentUser();
+            if (user) {
+                document.getElementById('voterName').textContent = user.fullname;
+            }
+
+            loadCandidateOptions(positionId);
+        });
+
+        async function loadCandidateOptions(positionId) {
+            const container = document.getElementById('candidateOptions');
+            container.innerHTML = '<p class="loading">Loading qualified candidates...</p>';
+
+            try {
+                const response = await VotingSystem.Api.getApplications({
+                    positionId,
+                    status: 'approved'
+                });
+                approvedCandidates = response.applications || [];
+
+                if (!approvedCandidates.length) {
+                    container.innerHTML = `
+                        <p>No approved candidate applications are available for this position yet.</p>
+                        <p><a href="apply.html?positionId=${encodeURIComponent(positionId)}&positionName=${encodeURIComponent(currentPosition.name)}&organizationId=${encodeURIComponent(currentOrganization.id)}&organizationName=${encodeURIComponent(currentOrganization.name)}">Apply as a candidate</a> or wait for the organization to approve applicants.</p>
+                    `;
+                    document.getElementById('submitBtn').disabled = true;
+                    return;
+                }
+
+                renderCandidateOptions();
+            } catch (error) {
+                console.error('Failed to load approved candidates:', error);
+                container.innerHTML = '<p class="no-results">Failed to load qualified candidates.</p>';
+                document.getElementById('submitBtn').disabled = true;
+            }
+        }
+
+        function renderCandidateOptions() {
+            const container = document.getElementById('candidateOptions');
+            const optionsHtml = approvedCandidates.map(app => `
+                <label class="candidate-option" style="display: block; padding: 0.75rem; border: 1px solid #ddd; border-radius: 4px; margin-bottom: 0.75rem; cursor: pointer; background: white;">
+                    <input type="radio" name="selectedCandidate" value="${app._id}" onchange="selectCandidate('${app._id}', '${app.applicantName.replace(/'/g, "\\'")}')" style="margin-right: 0.75rem;">
+                    <strong>${app.applicantName}</strong> — ${app.statement || 'No statement provided'}
+                </label>
+            `).join('');
+
+            container.innerHTML = optionsHtml;
+            document.getElementById('submitBtn').disabled = true;
+        }
+
+        function selectCandidate(applicationId, name) {
+            selectedApplicationId = applicationId;
+            document.getElementById('confirmationCandidateName').textContent = name;
+            document.getElementById('confirmationMessage').style.display = 'block';
+            document.getElementById('submitBtn').disabled = false;
+        }
+
+        function submitVote(event) {
+            event.preventDefault();
+
+            const comments = document.getElementById('comments').value.trim();
+            const confirmVote = document.getElementById('confirmVote').checked;
+
+            if (!selectedApplicationId) {
+                VotingSystem.Utils.showNotification('Please select an approved candidate to vote for', 'warning');
+                return;
+            }
+
+            if (!confirmVote) {
+                VotingSystem.Utils.showNotification('Please confirm your vote', 'warning');
+                return;
+            }
+
+            if (!currentPosition || !currentOrganization) {
+                VotingSystem.Utils.showNotification('Invalid voting context', 'error');
+                return;
+            }
+
+            const submitBtn = document.getElementById('submitBtn');
+            submitBtn.disabled = true;
+            submitBtn.textContent = 'Submitting...';
+
+            VotingSystem.Api.createPositionVote(currentPosition.id, selectedApplicationId)
+                .then(() => {
+                    VotingSystem.Utils.showNotification('Vote cast successfully!', 'success');
+                    setTimeout(() => {
+                        window.location.href = '../homepage/main.html';
+                    }, 2000);
+                })
+                .catch(error => {
+                    console.error('Vote submission error:', error);
+                    submitBtn.disabled = false;
+                    submitBtn.textContent = 'Cast Vote';
+                    VotingSystem.Utils.showNotification(error.message || 'Failed to submit vote. Please try again.', 'error');
+                });
+        }
+
+        function goBack() {
+            window.location.href = 'voting-selection.html';
+        }
+    </script>
+</body>
+
+</html>

@@ -27,54 +27,23 @@ function handleLogin(event) {
         return;
     }
 
-    // Get user from database
-    VotingSystem.Database.getUserByEmail(email).then(user => {
-        if (!user) {
-            VotingSystem.Utils.showNotification('User not found. Please check your email or register.', 'error');
-            return;
-        }
-
-        // Verify password
-        const hashedPassword = CryptoJS.SHA256(password).toString();
-        if (hashedPassword !== user.password) {
-            VotingSystem.Utils.showNotification('Invalid password', 'error');
-            return;
-        }
-
-        // Create session
-        const session = {
-            id: VotingSystem.Utils.generateId(),
-            userId: user.id,
-            email: user.email,
-            role: user.role || 'user',
-            loginTime: new Date().toISOString(),
-            // !expiresAt: new Date(Date.now() + CONFIG.SESSION_TIMEOUT).toISOString(),
-            isActive: true
-        };
-
-        // Store session in database
-        return VotingSystem.Database.addSession(session).then(() => {
-            // Store session in localStorage for quick access
-            localStorage.setItem('session', JSON.stringify(session));
-
-            // Log audit event
-            VotingSystem.Utils.logAuditEvent('LOGIN', user.id, user.email);
-
+    VotingSystem.Api.login(email, password)
+        .then(response => {
+            VotingSystem.Api.setSession(response.session);
             VotingSystem.Utils.showNotification('Login successful!', 'success');
 
-            // Redirect based on role
             setTimeout(() => {
-                if (user.role === 'admin') {
+                if (response.session.role === 'admin') {
                     window.location.href = '../homepage/admin.html';
                 } else {
                     window.location.href = '../homepage/main.html';
                 }
-            }, 1000);
+            }, 800);
+        })
+        .catch(error => {
+            console.error('Login error:', error);
+            VotingSystem.Utils.showNotification(error.message || 'Login failed. Please try again.', 'error');
         });
-    }).catch(error => {
-        console.error('Login error:', error);
-        VotingSystem.Utils.showNotification('Login failed. Please try again.', 'error');
-    });
 }
 
 // Toggle password visibility

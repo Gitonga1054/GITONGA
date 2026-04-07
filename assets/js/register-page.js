@@ -6,35 +6,68 @@ document.addEventListener("DOMContentLoaded", function() {
         return;
     }
 
-    // Check if admin role should be available
-    checkAdminAvailability();
-
-    // Focus on email input
     document.getElementById('email').focus();
+
+    // Initialize positions for organizations
+    const positionsList = document.getElementById('positionsList');
+    if (positionsList) {
+        addPositionField();
+    }
 });
 
-// Check if admin role should be available (only if no admin exists yet)
-function checkAdminAvailability() {
-    const users = JSON.parse(localStorage.getItem('users')) || [];
-    const adminExists = users.some(user => user.role === 'admin');
+// Update form fields based on user type
+function updateFormFields() {
+    const userType = document.querySelector('input[name="userType"]:checked').value;
+    const descriptionGroup = document.getElementById('descriptionGroup');
+    const positionsGroup = document.getElementById('positionsGroup');
 
-    const roleSelect = document.getElementById('userrole');
-    const roleGroup = roleSelect.closest('.form-group');
-
-    if (adminExists) {
-        // Hide admin option if admin already exists
-        roleSelect.value = 'user';
-        roleSelect.style.display = 'none';
-        if (roleGroup) {
-            roleGroup.style.display = 'none';
-        }
+    if (userType === 'organization') {
+        descriptionGroup.style.display = 'block';
+        positionsGroup.style.display = 'block';
     } else {
-        // Show admin option if no admin exists yet
-        roleSelect.style.display = 'block';
-        if (roleGroup) {
-            roleGroup.style.display = 'block';
-        }
+        descriptionGroup.style.display = 'none';
+        positionsGroup.style.display = 'none';
     }
+}
+
+// Add position input field
+function addPositionField() {
+    const positionsList = document.getElementById('positionsList');
+    const positionIndex = positionsList.children.length;
+
+    const positionDiv = document.createElement('div');
+    positionDiv.className = 'position-field';
+    positionDiv.style.marginBottom = '10px';
+    positionDiv.innerHTML = `
+        <div style="display: flex; gap: 10px;">
+            <input type="text" placeholder="Position name (e.g., President, Secretary)" class="form-input position-name" style="flex: 1;">
+            <input type="text" placeholder="Description" class="form-input position-desc" style="flex: 1;">
+            <button type="button" class="btn btn-danger" onclick="removePositionField(this)" style="padding: 0.5rem 1rem;">Remove</button>
+        </div>
+    `;
+    positionsList.appendChild(positionDiv);
+}
+
+// Remove position input field
+function removePositionField(btn) {
+    btn.parentElement.parentElement.remove();
+}
+
+// Get positions from form
+function getPositions() {
+    const positionsList = document.getElementById('positionsList');
+    const positions = [];
+
+    positionsList.querySelectorAll('.position-field').forEach(field => {
+        const name = field.querySelector('.position-name').value.trim();
+        const desc = field.querySelector('.position-desc').value.trim();
+
+        if (name) {
+            positions.push({ name, description: desc });
+        }
+    });
+
+    return positions;
 }
 
 // Handle registration form submission
@@ -47,6 +80,8 @@ function handleRegister(event) {
     const confirmPassword = document.getElementById('confirmPassword').value;
     const role = document.getElementById('userrole').value;
     const termsAccepted = document.getElementById('terms').checked;
+    const userType = document.querySelector('input[name="userType"]:checked').value;
+    const description = document.getElementById('description').value.trim();
 
     // Validation
     if (!fullname || !email || !password || !confirmPassword) {
@@ -74,48 +109,61 @@ function handleRegister(event) {
         return;
     }
 
-    // Check if user already exists
-    VotingSystem.Database.getUserByEmail(email).then(existingUser => {
-        if (existingUser) {
-            VotingSystem.Utils.showNotification('User with this email already exists', 'error');
+    if (userType === 'organization') {
+        if (!description) {
+            VotingSystem.Utils.showNotification('Please provide an organization description', 'warning');
             return;
         }
 
-        // Check admin role availability
-        return VotingSystem.Database.getAllByIndex('users', 'role', 'admin');
-    }).then(admins => {
-        if (role === 'admin' && admins.length > 0) {
-            VotingSystem.Utils.showNotification('Admin role is not available. Only one admin can exist at a time.', 'error');
+        const positions = getPositions();
+        if (positions.length === 0) {
+            VotingSystem.Utils.showNotification('Please add at least one position', 'warning');
             return;
         }
+    }
 
-        // Create new user
-        const newUser = {
-            id: VotingSystem.Utils.generateId(),
-            fullname: fullname,
-            email: email,
-            password: CryptoJS.SHA256(password).toString(),
-            role: role,
-            createdAt: new Date().toISOString(),
-            isActive: true
-        };
+    // Register user
+    VotingSystem.Api.request('/api/auth/register', {
+        method: 'POST',
+        body: { fullname, email, password, role, userType }
+    }).then(response => {
+        VotingSystem.Utils.showNotification('Registration successful!', 'success');
 
-        // Add user to database
-        return VotingSystem.Database.addUser(newUser);
-    }).then(() => {
-        // Log audit event
-        VotingSystem.Utils.logAuditEvent('REGISTER', null, email);
-
-        VotingSystem.Utils.showNotification('Registration successful! Please login.', 'success');
-
-        // Redirect to login
-        setTimeout(() => {
-            window.location.href = '../login/login.page.html';
-        }, 2000);
+        // If organization, create organization and positions
+        if (userType === 'organization') {
+            handleOrganizationSetup(email, password, fullname, description).then(() => {
+                setTimeout(() => {
+                    window.location.href = '../login/login.page.html';
+                }, 2000);
+            });
+        } else {
+            setTimeout(() => {
+                window.location.href = '../login/login.page.html';
+            }, 2000);
+        }
     }).catch(error => {
         console.error('Registration error:', error);
-        VotingSystem.Utils.showNotification('Registration failed. Please try again.', 'error');
+        VotingSystem.Utils.showNotification(error.message || 'Registration failed. Please try again.', 'error');
     });
+}
+
+// Handle organization setup in dashboard
+async function handleOrganizationSetup(email, password, organizationName, description) {
+    try {
+        // Log in as organization
+        const loginResponse = await VotingSystem.Api.request('/api/auth/login', {
+            method: 'POST',
+            body: { email, password }
+        });
+
+        if (loginResponse.session) {
+            // You can redirect to org dashboard to add positions interactively
+            // For now, we'll just set the session
+            VotingSystem.Api.setSession(loginResponse.session);
+        }
+    } catch (error) {
+        console.error('Organization setup error:', error);
+    }
 }
 
 // Toggle password visibility
@@ -139,5 +187,5 @@ function goToLogin() {
 
 // Show terms and conditions
 function showTerms() {
-    alert('Terms and Conditions:\n\n1. You must be 18+ to vote\n2. One account per person\n3. Keep your login credentials secure\n4. Respect other users\n5. Admin decisions are final\n\nBy registering, you agree to these terms.');
+    alert('Terms and Conditions:\n\n1. You must be 18+ to vote\n2. One account per person\n3. Keep your login credentials secure\n4. Respect other users\n5. Organizations must provide accurate information\n6. Admin decisions are final\n\nBy registering, you agree to these terms.');
 }

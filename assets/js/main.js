@@ -155,6 +155,11 @@ const Utils = {
         return emailRegex.test(email);
     },
 
+    // Alias for backwards compatibility
+    isValidEmail: function(email) {
+        return this.validateEmail(email);
+    },
+
     // Show loading state
     showLoading: function(element, text = 'Loading...') {
         if (typeof element === 'string') {
@@ -790,11 +795,221 @@ document.addEventListener('DOMContentLoaded', function() {
     });
 });
 
+// API wrapper for backend access
+const Api = {
+        baseUrl: window.location.protocol === 'file:' ? 'http://localhost:3000' : '',
+
+        getToken: function() {
+            const session = JSON.parse(localStorage.getItem('session') || 'null');
+            return session ? session.token : null;
+        },
+
+        getSession: function() {
+            return JSON.parse(localStorage.getItem('session') || 'null');
+        },
+
+        setSession: function(session) {
+            localStorage.setItem('session', JSON.stringify(session));
+        },
+
+        clearSession: function() {
+            localStorage.removeItem('session');
+        },
+
+        request: async function(endpoint, options = {}) {
+            const headers = options.headers || {};
+            headers['Content-Type'] = 'application/json';
+            const token = this.getToken();
+            if (token) {
+                headers['Authorization'] = `Bearer ${token}`;
+            }
+
+            const response = await fetch(`${this.baseUrl}${endpoint}`, {
+                ...options,
+                headers,
+                body: options.body ? JSON.stringify(options.body) : undefined
+            });
+
+            if (response.status === 401) {
+                this.clearSession();
+            }
+
+            const data = await response.json().catch(() => ({}));
+            if (!response.ok) {
+                throw new Error(data.error || 'API request failed');
+            }
+            return data;
+        },
+
+        login: function(email, password) {
+            return this.request('/api/auth/login', {
+                method: 'POST',
+                body: { email, password }
+            });
+        },
+
+        register: function(fullname, email, password, role) {
+            return this.request('/api/auth/register', {
+                method: 'POST',
+                body: { fullname, email, password, role }
+            });
+        },
+
+        forgotPassword: function(email) {
+            return this.request('/api/auth/forgot-password', {
+                method: 'POST',
+                body: { email }
+            });
+        },
+
+        resetPassword: function(token, password) {
+            return this.request('/api/auth/reset-password', {
+                method: 'POST',
+                body: { token, password }
+            });
+        },
+
+        getMe: function() {
+            return this.request('/api/auth/me', { method: 'GET' });
+        },
+
+        getUsers: function() {
+            return this.request('/api/users', { method: 'GET' });
+        },
+
+        updateUserRole: function(id, role) {
+            return this.request(`/api/users/${id}/role`, {
+                method: 'PUT',
+                body: { role }
+            });
+        },
+
+        deleteUser: function(id) {
+            return this.request(`/api/users/${id}`, { method: 'DELETE' });
+        },
+
+        getCandidates: function(status) {
+                return this.request(`/api/candidates${status ? `?status=${encodeURIComponent(status)}` : ''}`, { method: 'GET' });
+    },
+
+    createCandidate: function(candidate) {
+        return this.request('/api/candidates', {
+            method: 'POST',
+            body: candidate
+        });
+    },
+
+    updateCandidate: function(id, update) {
+        return this.request(`/api/candidates/${id}`, {
+            method: 'PUT',
+            body: update
+        });
+    },
+
+    deleteCandidate: function(id) {
+        return this.request(`/api/candidates/${id}`, { method: 'DELETE' });
+    },
+
+    getApplications: function(params = {}) {
+        const query = Object.keys(params)
+            .filter(key => params[key] !== undefined && params[key] !== null)
+            .map(key => `${encodeURIComponent(key)}=${encodeURIComponent(params[key])}`)
+            .join('&');
+        return this.request(`/api/applications${query ? `?${query}` : ''}`, { method: 'GET' });
+    },
+
+    createApplication: function(positionId, statement) {
+        return this.request('/api/applications', {
+            method: 'POST',
+            body: { positionId, statement }
+        });
+    },
+
+    reviewApplication: function(id, status) {
+        return this.request(`/api/applications/${id}/status`, {
+            method: 'PUT',
+            body: { status }
+        });
+    },
+
+    getPositionVotes: function(positionId) {
+        return this.request(`/api/position-votes?positionId=${encodeURIComponent(positionId)}`, { method: 'GET' });
+    },
+
+    createPositionVote: function(positionId, applicationId) {
+        return this.request('/api/position-votes', {
+            method: 'POST',
+            body: { positionId, applicationId }
+        });
+    },
+
+    getVotes: function(mine = false) {
+        return this.request(`/api/votes${mine ? '?mine=true' : ''}`, { method: 'GET' });
+    },
+
+    createVote: function(candidateId) {
+        return this.request('/api/votes', {
+            method: 'POST',
+            body: { candidateId }
+        });
+    },
+
+    getAuditLog: function() {
+        return this.request('/api/audit', { method: 'GET' });
+    },
+
+    getMyAuditLog: function() {
+        return this.request('/api/audit/me', { method: 'GET' });
+    },
+
+    changePassword: function(currentPassword, newPassword) {
+        return this.request('/api/auth/change-password', {
+            method: 'PUT',
+            body: { currentPassword, newPassword }
+        });
+    },
+
+    deleteAccount: function() {
+        return this.request('/api/auth/delete-account', { method: 'DELETE' });
+    },
+
+    getStats: function() {
+        return this.request('/api/stats', { method: 'GET' });
+    },
+
+    getComments: function() {
+        return this.request('/api/comments', { method: 'GET' });
+    },
+
+    postComment: function(comment) {
+        return this.request('/api/comments', {
+            method: 'POST',
+            body: { comment }
+        });
+    },
+
+    deleteComment: function(id) {
+        return this.request(`/api/comments/${id}`, { method: 'DELETE' });
+    },
+
+    getSettings: function() {
+        return this.request('/api/settings', { method: 'GET' });
+    },
+
+    updateSettings: function(settings) {
+        return this.request('/api/settings', {
+            method: 'PUT',
+            body: settings
+        });
+    }
+};
+
 // Export for use in other scripts
 window.VotingSystem = {
     Utils,
     SessionManager,
     FormValidator,
     Database,
+    Api,
     CONFIG
 };
