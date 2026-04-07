@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Voting System - Admin Panel</title>
+    <link rel="stylesheet" href="../assets/css/main.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/crypto-js/4.1.1/crypto-js.min.js"></script>
+</head>
+
+<body>
+    <div class="page-container">
+        <!-- Header -->
+        <header class="header">
+            <div class="header-content">
+                <h1>Voting System - Admin Panel</h1>
+                <div class="user-info">
+                    <span id="currentUser">Loading...</span>
+                    <button class="btn btn-danger" onclick="VotingSystem.Utils.logout()">Logout</button>
+                </div>
+            </div>
+        </header>
+
+        <!-- Navigation -->
+        <nav class="nav">
+            <ul class="nav-list">
+                <li><a href="main.html">Home</a></li>
+                <li><a href="../user/user.profile.html">Profile</a></li>
+                <li><a href="#" class="active">Admin Panel</a></li>
+            </ul>
+        </nav>
+
+        <!-- Sidebar -->
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <h3>Admin Menu</h3>
+                <button class="sidebar-close" onclick="toggleSidebar()">&times;</button>
+            </div>
+            <ul class="sidebar-menu">
+                <li><a href="main.html" onclick="toggleSidebar()">Home</a></li>
+                <li><a href="../user/user.profile.html" onclick="toggleSidebar()">Profile</a></li>
+                <li><a href="#" onclick="toggleSidebar()">Admin Panel</a></li>
+                <li><a href="#" onclick="VotingSystem.Utils.logout()">Logout</a></li>
+            </ul>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content" id="mainContent">
+            <!-- Menu Button -->
+            <button class="btn" onclick="toggleSidebar()" style="margin-bottom: 1rem;">☰ Menu</button>
+
+            <!-- Dashboard Overview -->
+            <div class="admin-dashboard">
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-number" id="totalUsers">0</div>
+                        <div>Total Users</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-number" id="totalCandidates">0</div>
+                        <div>Approved Candidates</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-number" id="totalVotes">0</div>
+                        <div>Total Votes</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-number" id="participationRate">0%</div>
+                        <div>Participation Rate</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-number" id="pendingSuggestionsCount">0</div>
+                        <div>Pending Suggestions</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-number" id="totalComments">0</div>
+                        <div>Total Comments</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Manage Candidates -->
+            <div class="card">
+                <h3>Manage Candidates</h3>
+                <div class="form-section">
+                    <div class="form-group">
+                        <label for="candidateName">Candidate Name</label>
+                        <input type="text" id="candidateName" placeholder="Enter candidate name" class="form-input">
+                    </div>
+                    <div class="form-group">
+                        <label for="candidateDesc">Description</label>
+                        <textarea id="candidateDesc" placeholder="Enter candidate description" class="form-input" rows="3"></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label for="candidateCategory">Category</label>
+                        <select id="candidateCategory" class="form-input">
+                            <option value="education">Education</option>
+                            <option value="healthcare">Healthcare</option>
+                            <option value="economy">Economy</option>
+                            <option value="environment">Environment</option>
+                            <option value="technology">Technology</option>
+                            <option value="security">Security</option>
+                        </select>
+                    </div>
+                    <button class="btn btn-primary" onclick="addCandidate()">Add Candidate</button>
+                </div>
+
+                <div class="candidates-list" id="candidateList">
+                    <!-- Candidates will be loaded here -->
+                </div>
+            </div>
+
+            <!-- Pending Candidate Suggestions -->
+            <div class="card">
+                <h3>Pending Candidate Suggestions</h3>
+                <p>Review and approve user-submitted candidate suggestions.</p>
+                <div id="pendingSuggestions" class="pending-suggestions">
+                    <!-- Pending suggestions will be loaded here -->
+                </div>
+            </div>
+
+            <!-- Voting Results -->
+            <div class="card">
+                <h3>Voting Results</h3>
+                <div class="action-buttons">
+                    <button class="btn btn-secondary" onclick="viewResults()">View Results</button>
+                    <button class="btn btn-secondary" onclick="exportResults()">Export Results (CSV)</button>
+                    <button class="btn btn-secondary" onclick="exportAuditLog()">Export Audit Log</button>
+                </div>
+                <div id="results" class="results-display">
+                    <!-- Results will be shown here -->
+                </div>
+            </div>
+
+            <!-- User Management -->
+            <div class="card">
+                <h3>User Management</h3>
+                <div id="userList" class="user-list">
+                    <!-- Users will be loaded here -->
+                </div>
+            </div>
+
+            <!-- System Management -->
+            <div class="card">
+                <h3>System Management</h3>
+                <div class="action-buttons">
+                    <button class="btn btn-warning" onclick="resetVotes()">Reset All Votes</button>
+                    <button class="btn btn-danger" onclick="clearData()">Clear All Data</button>
+                    <button class="btn btn-secondary" onclick="backupData()">Backup Data</button>
+                    <button class="btn btn-secondary" onclick="restoreData()">Restore Data</button>
+                    <input type="file" id="restoreFile" style="display: none;" accept=".json">
+                </div>
+            </div>
+        </main>
+
+        <!-- Footer -->
+        <footer class="footer">
+            <p>&copy; 2026 Voting System. All rights reserved.</p>
+        </footer>
+    </div>
+
+    <script src="../assets/js/main.js"></script>
+    <script src="../assets/js/main.js"></script>
+    <script src="../assets/js/admin-page.js"></script>
+</body>
+
+</html>
